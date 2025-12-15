@@ -1,0 +1,41 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.TemporaryItems
+
+# Xcode
+build/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Xcode Workspace User Data
+*.xcworkspace/xcuserdata/
+
+# Swift Package Manager
+.build/
+Packages/
+.apple/
+
+# Cloudflare Worker / Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+.env
+.wrangler/
+dist/
+.cargo-ok
+
+# VS Code
+.vscode/

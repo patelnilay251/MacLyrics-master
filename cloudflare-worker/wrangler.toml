@@ -1,0 +1,14 @@
+name = "lyrics-processor"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# KV namespace for caching processed artwork and lyrics
+# Run: wrangler kv:namespace create CACHE
+# Then update the id below with the output
+[[kv_namespaces]]
+binding = "CACHE"
+id = "f68f968105254fe8b8499ef8bebb2184"
+
+[vars]
+# Optional: set your own identifier
+APP_NAME = "LyricsForMac"
