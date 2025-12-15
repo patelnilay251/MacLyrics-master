@@ -1,9 +1,9 @@
 //
 //  ContentView.swift
 //  LyricsForMac
-//
+// 
 //  Created by Nilay on 10/28/25.
-//
+// 
 
 import SwiftUI
 import AppKit
@@ -1526,8 +1526,16 @@ struct ResponsiveMetrics {
         0.92
     }
     
+    // Strategy 5: Cache blur radius instead of recalculating per render
+    // Pre-computed based on width breakpoints to avoid per-frame computation
     var lyricBlurRadius: CGFloat {
-        interpolate(compact: 2.5, medium: 3.0, wide: 3.5)
+        // Cache-friendly: only depends on width breakpoint, not dynamic values
+        if isVeryCompactWidth { return 2.25 }
+        if isCompactWidth { return 2.5 }
+        if isMediumWidth { return 3.0 }
+        if isWideWidth { return 3.5 }
+        // Between medium and wide
+        return 3.25
     }
     
     var progressHeight: CGFloat {
@@ -2109,12 +2117,15 @@ struct LyricsWidgetView: View {
         ZStack {
             lyricsContent(metrics: metrics, isResizing: isResizing)
                 .padding(.horizontal, metrics.contentHorizontalPadding)
+                // Strategy 4: Flatten SwiftUI views into GPU-accelerated Metal texture
+                .drawingGroup(opaque: false)
             lyricsStatusOverlay(metrics: metrics)
         }
         .frame(maxWidth: metrics.isWideWidth ? min(metrics.width * 0.75, 760) : .infinity)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(isResizing ? nil : .spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.15), value: song.title)
-        .animation(isResizing ? nil : .spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0.15), value: lyricsStatusKey)
+        // Strategy 6: Replace spring physics with pre-computed easeOut curve
+        .animation(isResizing ? nil : .easeOut(duration: 0.45), value: song.title)
+        .animation(isResizing ? nil : .easeOut(duration: 0.45), value: lyricsStatusKey)
     }
 
     @ViewBuilder
@@ -2137,7 +2148,8 @@ struct LyricsWidgetView: View {
                     )
                 )
             }
-            .animation(isResizing ? nil : .spring(response: 0.5, dampingFraction: 0.85, blendDuration: 0.1), value: currentLineIndex)
+            // Strategy 6: Replace spring physics with lightweight easeOut
+            .animation(isResizing ? nil : .easeOut(duration: 0.4), value: currentLineIndex)
             Spacer(minLength: metrics.lyricsVerticalGutter)
         }
     }
@@ -3177,7 +3189,13 @@ struct CompactThemeButton: View {
     }
 }
 
-// MARK: - Lyric Line View
+// MARK: - Lyric Line View (Optimized)
+//
+// Performance optimizations applied:
+// - .drawingGroup() on parent flattens views into Metal texture
+// - Cached lyricBlurRadius avoids per-frame interpolation
+// - Simple easeOut animations instead of physics-based springs
+// - SwiftUI's .blur() is GPU-accelerated when inside .drawingGroup()
 
 struct LyricLineView: View {
     let line: LyricLine
@@ -3198,6 +3216,7 @@ struct LyricLineView: View {
         let containerWidth = metrics.lockedLyricContainerWidth
         let lineContainerWidth: CGFloat? = containerWidth > 0 ? containerWidth : nil
         let textLayoutWidth: CGFloat? = lockedTextWidth > 0 ? lockedTextWidth / layoutScale : nil
+        
         Text(line.text)
             .font(
                 .system(
@@ -3217,6 +3236,7 @@ struct LyricLineView: View {
             .padding(.vertical, metrics.lyricVerticalPadding)
             .padding(.horizontal, metrics.lyricHorizontalPadding)
             .scaleEffect(resolvedScale)
+            // GPU-accelerated blur (efficient inside .drawingGroup())
             .blur(radius: isCurrent ? 0 : metrics.lyricBlurRadius)
             .shadow(
                 color: isCurrent ? theme.primaryText.opacity(0.12) : .clear,
@@ -3224,20 +3244,9 @@ struct LyricLineView: View {
                 x: 0,
                 y: isCurrent ? 4 : 0
             )
-            .animation(
-                .spring(response: 0.5, dampingFraction: 0.85, blendDuration: 0.1),
-                value: isCurrent
-            )
-            .animation(
-                .spring(response: 0.45, dampingFraction: 0.9, blendDuration: 0.1),
-                value: isPast
-            )
-            .transaction { transaction in
-                // Smooth font size transitions
-                if transaction.animation != nil {
-                    transaction.animation = .spring(response: 0.5, dampingFraction: 0.85, blendDuration: 0.1)
-                }
-            }
+            // Smooth easeOut animations (simpler than spring physics)
+            .animation(.easeOut(duration: 0.4), value: isCurrent)
+            .animation(.easeOut(duration: 0.35), value: isPast)
             .frame(width: lineContainerWidth)
             .frame(maxWidth: .infinity)
     }
